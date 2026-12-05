@@ -2,10 +2,11 @@
 #include <iostream>
 #include <string>
 #include "bank.h"
+#include "account_operations.h"
 
 using namespace std;
 
-int main() {
+int runApplication() {
     bank bankSystem(0);
 
     int choice;
@@ -18,10 +19,7 @@ int main() {
         cout << "0. Exit\n";
         cout << "Enter choice: ";
 
-        if (!(cin >> choice)) {
-            cin.clear();
-            cin.ignore(10000, '\n');
-            cout << "Invalid input.\n";
+        if (!readBankInput("", choice)) {
             continue;
         }
 
@@ -96,71 +94,34 @@ int main() {
                 cout << "0. Logout\n";
                 cout << "Enter choice: ";
 
-                if (!(cin >> userChoice)) {
-                    cin.clear();
-                    cin.ignore(10000, '\n');
-                    cout << "Invalid input.\n";
+                if (!readBankInput("", userChoice)) {
                     continue;
                 }
 
-                if (userChoice == 1) {
+                if (userChoice >= 1 && userChoice <= 3) {
+                    int receiver = 0;
                     int amount;
 
-                    cout << "Enter deposit amount: ";
-                    if (!(cin >> amount)) {
-                        cin.clear();
-                        cin.ignore(10000, '\n');
-                        cout << "Invalid amount.\n";
+                    if (userChoice == 3 &&
+                        !readBankInput("Enter receiver account number: ", receiver))
                         continue;
-                    }
 
-                    if (bankSystem.deposit(accountNumber, amount))
-                        cout << "Deposit successful.\n";
-                    else
-                        cout << "Deposit failed.\n";
-                }
-
-                else if (userChoice == 2) {
-                    int amount;
-
-                    cout << "Enter withdrawal amount: ";
-                    if (!(cin >> amount)) {
-                        cin.clear();
-                        cin.ignore(10000, '\n');
-                        cout << "Invalid amount.\n";
+                    const string action = userChoice == 1 ? "deposit" :
+                                          userChoice == 2 ? "withdrawal" : "transfer";
+                    if (!readBankInput("Enter " + action + " amount: ", amount))
                         continue;
+
+                    auto bankOperation = makeAccountOperation(userChoice);
+                    if (bankOperation->perform(bankSystem, accountNumber,
+                                               amount, receiver)) {
+                        cout << (userChoice == 1 ? "Deposit" :
+                                userChoice == 2 ? "Withdrawal" : "Transfer")
+                             << " successful.\n";
+                    } else {
+                        cout << (userChoice == 1 ? "Deposit" :
+                                userChoice == 2 ? "Withdrawal" : "Transfer")
+                             << " failed.\n";
                     }
-
-                    if (bankSystem.withdraw(accountNumber, amount))
-                        cout << "Withdrawal successful.\n";
-                    else
-                        cout << "Withdrawal failed.\n";
-                }
-
-                else if (userChoice == 3) {
-                    int receiver, amount;
-
-                    cout << "Enter receiver account number: ";
-                    if (!(cin >> receiver)) {
-                        cin.clear();
-                        cin.ignore(10000, '\n');
-                        cout << "Invalid account number.\n";
-                        continue;
-                    }
-
-                    cout << "Enter transfer amount: ";
-                    if (!(cin >> amount)) {
-                        cin.clear();
-                        cin.ignore(10000, '\n');
-                        cout << "Invalid amount.\n";
-                        continue;
-                    }
-
-                    if (bankSystem.transfer(
-                            accountNumber, receiver, amount))
-                        cout << "Transfer successful.\n";
-                    else
-                        cout << "Transfer failed.\n";
                 }
 
                 else if (userChoice == 4) {
@@ -310,4 +271,13 @@ int main() {
     cout << "Thank you for using the Bank Management System.\n";
 
     return 0;
+}
+
+int main() {
+    try {
+        return runApplication();
+    } catch (const exception& error) {
+        cerr << "Application stopped: " << error.what() << '\n';
+        return 1;
+    }
 }
